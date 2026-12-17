@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bingo Randomizer</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; margin-top: 1rem; }
+    th, td { width: 70px; padding: 8px; text-align: center; border: 1px solid #ccc; }
+    th { background: #eee; }
+
+    /* Cells that have been called stay yellow */
+    .called { background: yellow; }
+
+    /* The most recent ball is orange (listed after .called so it wins) */
+    .latest { background: orange; font-weight: bold; }
+
+    button { font-size: 1rem; padding: 0.4rem 1rem; margin-right: 0.5rem; }
+    #current { font-size: 1.3rem; }
+  </style>
+</head>
+<body>
+  <h1>Bingo</h1>
+
+  <button id="next-btn">Next</button>
+  <button id="new-btn">New Game</button>
+  <p id="current">Press Next to start</p>
+
+  <table id="board">
+    <thead>
+      <tr><th>B</th><th>I</th><th>N</th><th>G</th><th>O</th></tr>
+    </thead>
+    <tbody id="board-body">
+      <!-- JavaScript fills this in -->
+    </tbody>
+  </table>
+
+  <script>
+    const LETTERS = ["B", "I", "N", "G", "O"];
+    const ROWS = 15;   // B = 1-15, I = 16-30, N = 31-45, G = 46-60, O = 61-75
+
+    // These live outside any function, so they persist between clicks.
+    let balls = [];    // the shuffled list of all 75 labels
+    let i = 0;         // how many balls have been called so far
+    let latestId = null;
+
+    // Build the 15 x 5 table. Each cell gets an id like "B-7".
+    function buildBoard() {
+      const body = document.getElementById("board-body");
+      body.innerHTML = "";
+      for (let row = 0; row < ROWS; row++) {
+        const tr = document.createElement("tr");
+        for (let col = 0; col < LETTERS.length; col++) {
+          const label = LETTERS[col] + "-" + (col * ROWS + row + 1);
+          const td = document.createElement("td");
+          td.id = label;
+          td.textContent = label;
+          tr.appendChild(td);
+        }
+        body.appendChild(tr);
+      }
+    }
+
+    // Make the list of all 75 labels: B-1 ... O-75
+    function makeBalls() {
+      const list = [];
+      for (let col = 0; col < LETTERS.length; col++) {
+        for (let n = 1; n <= ROWS; n++) {
+          list.push(LETTERS[col] + "-" + (col * ROWS + n));
+        }
+      }
+      return list;
+    }
+
+    // Fisher-Yates shuffle: walk from the end, swap each item
+    // with a randomly chosen item at or before it.
+    function shuffle(arr) {
+      for (let k = arr.length - 1; k > 0; k--) {
+        const j = Math.floor(Math.random() * (k + 1));
+        [arr[k], arr[j]] = [arr[j], arr[k]];
+      }
+      return arr;
+    }
+
+    // Runs on every click of "Next"
+    function nextBall() {
+      if (i >= balls.length) return;   // safety: nothing left
+
+      const label = balls[i];
+      i++;
+
+      // The previous latest ball becomes a normal "called" cell
+      if (latestId) {
+        document.getElementById(latestId).classList.remove("latest");
+      }
+
+      const cell = document.getElementById(label);
+      cell.classList.add("called", "latest");
+      latestId = label;
+
+      const nextBtn = document.getElementById("next-btn");
+      const current = document.getElementById("current");
+      if (i >= balls.length) {
+        current.textContent = "Last ball: " + label + " (all numbers called!)";
+        nextBtn.disabled = true;
+      } else {
+        current.textContent = "Ball " + i + " of 75: " + label;
+      }
+    }
+
+    // Reset everything for a new game
+    function newGame() {
+      balls = shuffle(makeBalls());
+      i = 0;
+      latestId = null;
+      buildBoard();
+      document.getElementById("next-btn").disabled = false;
+      document.getElementById("current").textContent = "Press Next to start";
+    }
+
+    // Wire up the buttons, then start the first game on page load
+    document.getElementById("next-btn").addEventListener("click", nextBall);
+    document.getElementById("new-btn").addEventListener("click", newGame);
+    newGame();
+  </script>
+</body>
+</html>
